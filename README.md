@@ -1,1 +1,0 @@
-#edw tha lew pragmata
