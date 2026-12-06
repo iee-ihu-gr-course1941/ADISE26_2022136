@@ -1,13 +1,11 @@
 <?php
-// Κάθε αρχείο PHP ξεκινά με το <?php. Ό,τι υπάρχει πριν από αυτό εμφανίζεται ως απλό κείμενο.
+// Φορτώνουμε τη σύνδεση με τη βάση.
+require_once __DIR__ . '/../lib/dbconnect.php';
 
-// Λέμε στον client (browser, curl, Postman) ότι η απάντηση είναι JSON σε UTF-8.
 header('Content-Type: application/json; charset=utf-8');
 
-// Στέλνουμε την απάντηση. Η json_encode μετατρέπει έναν πίνακα της PHP σε JSON.
-echo json_encode([
-    'ok'   => true,                      // Δείχνει ότι το αίτημα έφτασε και εκτελέστηκε
-    // Το $_SERVER['PATH_INFO'] είναι το τμήμα του URL μετά το api.php (π.χ. /v1/status).
-    // Το ?? '' σημαίνει: αν δεν υπάρχει (π.χ. καλέσεις μόνο api.php), βάλε κενό κείμενο.
-    'path' => $_SERVER['PATH_INFO'] ?? '',
-]);
+// Διαβάζουμε τη μοναδική γραμμή του game_status.
+$result = $mysqli->query('SELECT * FROM game_status');
+
+// fetch_all επιστρέφει όλες τις γραμμές ως πίνακα. JSON_PRETTY_PRINT το κάνει ευανάγνωστο.
+echo json_encode($result->fetch_all(MYSQLI_ASSOC), JSON_PRETTY_PRINT);
