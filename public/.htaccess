@@ -1,0 +1,4 @@
+<Limit GET HEAD POST PUT DELETE OPTIONS>
+    Require all granted
+</Limit>
+AcceptPathInfo On
