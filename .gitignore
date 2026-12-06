@@ -1,5 +1,5 @@
-/private/*
-!/private/*.example.*
-/logs/*
-!/logs/.gitkeep
-*.log
+/private/*  # Αγνόησε ό,τι υπάρχει μέσα στον φάκελο private
+!/private/*.example.*   # Το ! σημαίνει "εκτός από": τα αρχεία παραδείγματος ΑΝΕΒΑΙΝΟΥΝ στο GitHub
+/logs/* # Αγνόησε ό,τι υπάρχει μέσα στον φάκελο logs
+!/logs/.gitkeep # Εκτός από το .gitkeep, που κρατά τον φάκελο στο repository
+*.log   # Αγνόησε όλα τα αρχεία με κατάληξη .log, όπου κι αν βρίσκονται

@@ -1,4 +1,10 @@
+# Επιτρέπουμε την πρόσβαση στον φάκελο public (ακυρώνει το "denied" της ρίζας).
+# Το Limit ορίζει για ποιες HTTP μεθόδους ισχύει ο κανόνας.
+# Χρειαζόμαστε και PUT/DELETE, γιατί ο server της σχολής τις μπλοκάρει αν δεν δηλωθούν.
 <Limit GET HEAD POST PUT DELETE OPTIONS>
     Require all granted
 </Limit>
+
+# Επιτρέπει URL όπως api.php/v1/status. Χωρίς αυτό ο Apache θα έψαχνε φάκελο "status"
+# και θα έδινε σφάλμα 404. Το τμήμα μετά το api.php διαβάζεται από την PHP ως PATH_INFO.
 AcceptPathInfo On
