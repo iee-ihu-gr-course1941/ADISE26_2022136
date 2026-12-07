@@ -31,3 +31,29 @@ function update_game_status(): void
     $st->bind_param('s', $status);
     $st->execute();
 }
+
+// Επαναφέρει ολόκληρο το παιχνίδι στην αρχική κατάσταση.
+function reset_game(): void
+{
+    global $mysqli;
+
+    // Transaction: όλες οι αλλαγές γίνονται μαζί ή καθόλου.
+    // Αν κάτι αποτύχει στη μέση, δεν μένει το παιχνίδι μισοσβησμένο.
+    $mysqli->begin_transaction();
+    try {
+        $mysqli->query('DELETE FROM board');
+        $mysqli->query('INSERT INTO board SELECT * FROM board_empty');   // αντιγραφή της αρχικής διάταξης
+        $mysqli->query('DELETE FROM game_cards');                        // καμία κάρτα σε παιχνίδι
+        $mysqli->query('UPDATE players SET username = NULL, token = NULL');
+        $mysqli->query(
+            "UPDATE game_status
+             SET status = 'not active', p_turn = NULL, result = NULL, win_reason = NULL"
+        );
+        $mysqli->commit();   // επιβεβαίωση όλων των αλλαγών
+    } catch (Throwable $e) {
+        $mysqli->rollback(); // ακύρωση όλων αν κάτι πήγε στραβά
+        json_error(500, 'Reset failed');
+    }
+
+    show_status();
+}
