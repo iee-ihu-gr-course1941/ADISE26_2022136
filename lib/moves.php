@@ -67,3 +67,124 @@ function add_valid_moves_to_board(array &$rows, string $color): void
         }
     }
 }
+
+// Εκτελεί την κίνηση του πιονιού από τη θέση ($x,$y) στη θέση που δίνεται στο $input (x, y, card).
+function move_piece(int $x, int $y, array $input, ?string $token): void
+{
+    global $mysqli;
+
+    // 1. Ποιος είσαι;
+    $color = current_color($token);
+    if ($color === null) {
+        json_error(403, 'You are not a player of this game');
+    }
+
+    // 2. Έλεγχος του σώματος του αιτήματος. Τα x,y πρέπει να είναι ακέραιοι αριθμοί και η card κείμενο.
+    $card = $input['card'] ?? null;
+    $nx   = $input['x'] ?? null;
+    $ny   = $input['y'] ?? null;
+    if (!is_string($card) || !is_int($nx) || !is_int($ny)) {
+        json_error(400, 'Body must contain card (text) and x, y (numbers)');
+    }
+
+    // 3. Ξεκινά το transaction. Η $fail ακυρώνει τα πάντα και στέλνει σφάλμα.
+    $mysqli->begin_transaction();
+    $fail = function (int $code, string $message) use ($mysqli): void {
+        $mysqli->rollback();
+        json_error($code, $message);
+    };
+
+    // Κλειδώνουμε τη γραμμή του status. Ένα δεύτερο ταυτόχρονο αίτημα θα περιμένει εδώ.
+    $status = $mysqli->query('SELECT * FROM game_status FOR UPDATE')->fetch_assoc();
+    if ($status['status'] !== 'started') {
+        $fail(400, 'Game is not in action');
+    }
+    if ($status['p_turn'] !== $color) {
+        $fail(403, 'It is not your turn');
+    }
+
+    // 4. Υπολογίζουμε τις νόμιμες κινήσεις και ψάχνουμε αν η ζητούμενη υπάρχει.
+    $rows = read_board();
+    add_valid_moves_to_board($rows, $color);
+
+    $legal = false;
+    $moverPiece = null;   // 'M' ή 'S' (τι πιόνι κινείται)
+    foreach ($rows as $r) {
+        if ($r['x'] === $x && $r['y'] === $y && $r['piece_color'] === $color) {
+            $moverPiece = $r['piece'];
+            foreach ($r['moves'] as $m) {
+                if ($m['card'] === $card && $m['x'] === $nx && $m['y'] === $ny) {
+                    $legal = true;
+                    break;
+                }
+            }
+        }
+    }
+    if (!$legal) {
+        $fail(400, 'This move is illegal');
+    }
+
+    // 5. Τι υπάρχει στον προορισμό (για να δούμε αν αιχμαλωτίζουμε τον master).
+    $targetPiece = null;
+    foreach ($rows as $r) {
+        if ($r['x'] === $nx && $r['y'] === $ny) {
+            $targetPiece = $r['piece'];
+        }
+    }
+
+    // 6. Μετακίνηση του πιονιού: γράφουμε στον προορισμό, αδειάζουμε την αφετηρία.
+    $st = $mysqli->prepare('UPDATE board SET piece_color = ?, piece = ? WHERE x = ? AND y = ?');
+    $st->bind_param('ssii', $color, $moverPiece, $nx, $ny);
+    $st->execute();
+
+    $st = $mysqli->prepare('UPDATE board SET piece_color = NULL, piece = NULL WHERE x = ? AND y = ?');
+    $st->bind_param('ii', $x, $y);
+    $st->execute();
+
+    // 7. Έλεγχος νίκης.
+    $winReason = null;
+    if ($targetPiece === 'M') {
+        // Αιχμαλώτισες τον master του αντιπάλου.
+        $winReason = 'master captured';
+    } elseif ($moverPiece === 'M' && $nx === 3
+        && (($color === 'R' && $ny === 5) || ($color === 'B' && $ny === 1))) {
+        // Ο master σου έφτασε στον ναό του αντιπάλου (μεσαίο τετράγωνο της πίσω γραμμής του).
+        $winReason = 'temple reached';
+    }
+
+    // 8. Ανταλλαγή καρτών: η κάρτα που έπαιξες πάει στην άκρη και παίρνεις αυτή που ήταν εκεί.
+    $side = $mysqli->query("SELECT card_name FROM game_cards WHERE owner = 'S'")->fetch_assoc()['card_name'];
+
+    $st = $mysqli->prepare('UPDATE game_cards SET owner = ? WHERE card_name = ?');
+    $st->bind_param('ss', $color, $side);
+    $st->execute();
+
+    $st = $mysqli->prepare("UPDATE game_cards SET owner = 'S' WHERE card_name = ?");
+    $st->bind_param('s', $card);
+    $st->execute();
+
+    // 9. Τέλος παιχνιδιού ή αλλαγή σειράς.
+    if ($winReason !== null) {
+        $st = $mysqli->prepare(
+            "UPDATE game_status SET status = 'ended', p_turn = NULL, result = ?, win_reason = ?"
+        );
+        $st->bind_param('ss', $color, $winReason);
+        $st->execute();
+    } else {
+        $next = ($color === 'R') ? 'B' : 'R';
+        $st = $mysqli->prepare('UPDATE game_status SET p_turn = ?');
+        $st->bind_param('s', $next);
+        $st->execute();
+    }
+
+    // 10. Σημειώνουμε ότι ο παίκτης ήταν ενεργός (θα χρησιμεύσει στο timeout).
+    $st = $mysqli->prepare('UPDATE players SET last_action = NOW() WHERE piece_color = ?');
+    $st->bind_param('s', $color);
+    $st->execute();
+
+    // Επιβεβαίωση όλων των αλλαγών.
+    $mysqli->commit();
+
+    // Επιστρέφουμε το νέο ταμπλό.
+    show_board($token);
+}

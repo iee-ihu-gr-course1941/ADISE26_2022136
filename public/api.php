@@ -30,6 +30,9 @@ if (preg_match('#^/v1/status$#D', $path)) {
     handle_status($method);
 } elseif (preg_match('#^/v1/board$#D', $path)) {
     handle_board($method, $token);
+} elseif (preg_match('#^/v1/board/piece/([1-5])/([1-5])$#D', $path, $matches)) {
+    // Οι δύο ομάδες ([1-5]) είναι το x και το y του πιονιού που θέλουμε να κινήσουμε.
+    handle_piece($method, (int)$matches[1], (int)$matches[2], $input, $token);
 } elseif (preg_match('#^/v1/cards$#D', $path)) {
     handle_cards($method);
 } elseif (preg_match('#^/v1/players(?:/([RB]))?$#D', $path, $matches)) {
@@ -59,6 +62,17 @@ function handle_board(string $method, ?string $token): void
         reset_game();
     } else {
         header('Allow: GET, POST');
+        json_error(405, 'Method not allowed');
+    }
+}
+
+// Χειριστής για το /v1/board/piece/{x}/{y}: PUT κινεί το πιόνι που βρίσκεται εκεί.
+function handle_piece(string $method, int $x, int $y, array $input, ?string $token): void
+{
+    if ($method === 'PUT') {
+        move_piece($x, $y, $input, $token);
+    } else {
+        header('Allow: PUT');
         json_error(405, 'Method not allowed');
     }
 }
