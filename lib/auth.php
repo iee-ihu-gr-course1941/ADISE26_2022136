@@ -1,5 +1,5 @@
 <?php
-// Βρίσκει ποιος παίκτης (R ή B) αντιστοιχεί στο token. Επιστρέφει null αν το token λείπει ή δεν υπάρχει.
+// Authentication. Βρίσκει ποιος παίκτης (R ή B) αντιστοιχεί στο token. Επιστρέφει null αν το token λείπει ή δεν υπάρχει.
 function current_color(?string $token): ?string
 {
     global $mysqli;
