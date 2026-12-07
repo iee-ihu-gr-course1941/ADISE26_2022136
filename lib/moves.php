@@ -153,15 +153,7 @@ function move_piece(int $x, int $y, array $input, ?string $token): void
     }
 
     // 8. Ανταλλαγή καρτών: η κάρτα που έπαιξες πάει στην άκρη και παίρνεις αυτή που ήταν εκεί.
-    $side = $mysqli->query("SELECT card_name FROM game_cards WHERE owner = 'S'")->fetch_assoc()['card_name'];
-
-    $st = $mysqli->prepare('UPDATE game_cards SET owner = ? WHERE card_name = ?');
-    $st->bind_param('ss', $color, $side);
-    $st->execute();
-
-    $st = $mysqli->prepare("UPDATE game_cards SET owner = 'S' WHERE card_name = ?");
-    $st->bind_param('s', $card);
-    $st->execute();
+    swap_with_side($color, $card);
 
     // 9. Τέλος παιχνιδιού ή αλλαγή σειράς.
     if ($winReason !== null) {
@@ -187,4 +179,98 @@ function move_piece(int $x, int $y, array $input, ?string $token): void
 
     // Επιστρέφουμε το νέο ταμπλό.
     show_board($token);
+}
+
+
+// Επιστρέφει true αν ο παίκτης $color έχει τουλάχιστον μία νόμιμη κίνηση με τις κάρτες του.
+function player_has_moves(string $color): bool
+{
+    $rows = read_board();
+    add_valid_moves_to_board($rows, $color);
+
+    foreach ($rows as $r) {
+        // Μόνο τα πιόνια του παίκτη έχουν πεδίο 'moves'. Αν κάποιο έχει έστω μία κίνηση, δεν είναι αδιέξοδο.
+        if (!empty($r['moves'])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Ανταλλάσσει την κάρτα $card του παίκτη $color με την κάρτα που βρίσκεται στην άκρη.
+function swap_with_side(string $color, string $card): void
+{
+    global $mysqli;
+
+    $side = $mysqli->query("SELECT card_name FROM game_cards WHERE owner = 'S'")->fetch_assoc()['card_name'];
+
+    // Η κάρτα της άκρης πάει στον παίκτη...
+    $st = $mysqli->prepare('UPDATE game_cards SET owner = ? WHERE card_name = ?');
+    $st->bind_param('ss', $color, $side);
+    $st->execute();
+
+    // ...και η κάρτα που έπαιξε ή άφησε πάει στην άκρη.
+    $st = $mysqli->prepare("UPDATE game_cards SET owner = 'S' WHERE card_name = ?");
+    $st->bind_param('s', $card);
+    $st->execute();
+}
+
+// Πάσο λόγω αδιεξόδου: ο παίκτης που δεν έχει κίνηση ανταλλάσσει μία κάρτα με την άκρη και περνά τη σειρά.
+function pass_turn(array $input, ?string $token): void
+{
+    global $mysqli;
+
+    $color = current_color($token);
+    if ($color === null) {
+        json_error(403, 'You are not a player of this game');
+    }
+
+    $card = $input['card'] ?? null;
+    if (!is_string($card)) {
+        json_error(400, 'Body must contain card (text)');
+    }
+
+    $mysqli->begin_transaction();
+    $fail = function (int $code, string $message) use ($mysqli): void {
+        $mysqli->rollback();
+        json_error($code, $message);
+    };
+
+    // Κλείδωμα του status, όπως και στην κίνηση.
+    $status = $mysqli->query('SELECT * FROM game_status FOR UPDATE')->fetch_assoc();
+    if ($status['status'] !== 'started') {
+        $fail(400, 'Game is not in action');
+    }
+    if ($status['p_turn'] !== $color) {
+        $fail(403, 'It is not your turn');
+    }
+
+    // Το πάσο επιτρέπεται ΜΟΝΟ αν δεν υπάρχει καμία νόμιμη κίνηση.
+    if (player_has_moves($color)) {
+        $fail(400, 'You have legal moves, you cannot pass');
+    }
+
+    // Η κάρτα πρέπει να είναι στο χέρι σου.
+    $st = $mysqli->prepare('SELECT 1 FROM game_cards WHERE card_name = ? AND owner = ?');
+    $st->bind_param('ss', $card, $color);
+    $st->execute();
+    if ($st->get_result()->num_rows === 0) {
+        $fail(400, 'You do not hold this card');
+    }
+
+    swap_with_side($color, $card);
+
+    // Η σειρά περνά στον αντίπαλο.
+    $next = ($color === 'R') ? 'B' : 'R';
+    $st = $mysqli->prepare('UPDATE game_status SET p_turn = ?');
+    $st->bind_param('s', $next);
+    $st->execute();
+
+    $st = $mysqli->prepare('UPDATE players SET last_action = NOW() WHERE piece_color = ?');
+    $st->bind_param('s', $color);
+    $st->execute();
+
+    $mysqli->commit();
+
+    show_status();
 }

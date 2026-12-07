@@ -1,5 +1,6 @@
 <?php
 // Επιστρέφει την κατάσταση του παιχνιδιού σε JSON.
+// Το πεδίο must_pass είναι true όταν ο παίκτης που έχει σειρά δεν έχει καμία νόμιμη κίνηση (αδιέξοδο).
 function show_status(): void
 {
     global $mysqli; // Χρησιμοποιούμε τη σύνδεση που φτιάχνει το dbconnect.php
@@ -7,9 +8,17 @@ function show_status(): void
     $result = $mysqli->query(
         'SELECT status, p_turn, result, win_reason, last_change FROM game_status'
     );
+    $rows = $result->fetch_all(MYSQLI_ASSOC);
+
+    foreach ($rows as &$row) {
+        $row['must_pass'] = $row['status'] === 'started'
+            && $row['p_turn'] !== null
+            && !player_has_moves($row['p_turn']);
+    }
+    unset($row);
 
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode($result->fetch_all(MYSQLI_ASSOC), JSON_PRETTY_PRINT);
+    echo json_encode($rows, JSON_PRETTY_PRINT);
 }
 
 // Ενημερώνει το status ανάλογα με το πόσοι παίκτες έχουν μπει (0, 1 ή 2).
