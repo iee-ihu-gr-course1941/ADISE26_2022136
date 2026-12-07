@@ -30,6 +30,39 @@ function update_game_status(): void
     );
     $st->bind_param('s', $status);
     $st->execute();
+
+    // Αν το status μόλις άλλαξε σε 'started' (affected_rows = 1), ξεκινά το παιχνίδι.
+    // Το affected_rows προστατεύει από διπλή έναρξη αν δύο παίκτες μπουν ταυτόχρονα.
+    if ($status === 'started' && $st->affected_rows === 1) {
+        start_game();
+    }
+}
+
+// Μοιράζει τις κάρτες και ορίζει ποιος παίζει πρώτος.
+function start_game(): void
+{
+    global $mysqli;
+
+    // 5 τυχαίες κάρτες (ORDER BY RAND() τις ανακατεύει, το LIMIT 5 κρατά τις πρώτες 5).
+    $result = $mysqli->query('SELECT card_name, stamp_color FROM cards ORDER BY RAND() LIMIT 5');
+    $cards = $result->fetch_all(MYSQLI_ASSOC);
+
+    // Ποιος παίρνει ποια: οι δύο πρώτες στο Red, οι δύο επόμενες στο Blue, η τελευταία στην άκρη (S).
+    $owners = ['R', 'R', 'B', 'B', 'S'];
+
+    $st = $mysqli->prepare('INSERT INTO game_cards (card_name, owner) VALUES (?, ?)');
+    foreach ($cards as $i => $card) {
+        $name  = $card['card_name'];
+        $owner = $owners[$i];
+        $st->bind_param('ss', $name, $owner);
+        $st->execute();
+    }
+
+    // Η κάρτα στην άκρη είναι η τελευταία (θέση 4). Το χρώμα της δείχνει ποιος ξεκινά.
+    $first = $cards[4]['stamp_color'];
+    $st = $mysqli->prepare('UPDATE game_status SET p_turn = ?');
+    $st->bind_param('s', $first);
+    $st->execute();
 }
 
 // Επαναφέρει ολόκληρο το παιχνίδι στην αρχική κατάσταση.
@@ -38,7 +71,6 @@ function reset_game(): void
     global $mysqli;
 
     // Transaction: όλες οι αλλαγές γίνονται μαζί ή καθόλου.
-    // Αν κάτι αποτύχει στη μέση, δεν μένει το παιχνίδι μισοσβησμένο.
     $mysqli->begin_transaction();
     try {
         $mysqli->query('DELETE FROM board');

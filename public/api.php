@@ -6,6 +6,7 @@ require_once __DIR__ . '/../lib/util.php';
 require_once __DIR__ . '/../lib/game.php';
 require_once __DIR__ . '/../lib/users.php';
 require_once __DIR__ . '/../lib/board.php';
+require_once __DIR__ . '/../lib/cards.php';
 
 // Η μέθοδος του αιτήματος: GET, POST, PUT κ.λπ.
 $method = $_SERVER['REQUEST_METHOD'];
@@ -24,6 +25,8 @@ if (preg_match('#^/v1/status$#D', $path)) {
     handle_status($method);
 } elseif (preg_match('#^/v1/board$#D', $path)) {
     handle_board($method);
+} elseif (preg_match('#^/v1/cards$#D', $path)) {
+    handle_cards($method);
 } elseif (preg_match('#^/v1/players(?:/([RB]))?$#D', $path, $matches)) {
     // Το (?:/([RB]))? σημαίνει: προαιρετικά / και ένα από τα R ή B. Αν υπάρχει, μπαίνει στο $matches[1].
     handle_player($method, $matches[1] ?? null, $input);
@@ -51,6 +54,17 @@ function handle_board(string $method): void
         reset_game();
     } else {
         header('Allow: GET, POST');
+        json_error(405, 'Method not allowed');
+    }
+}
+
+// Χειριστής για το /v1/cards: επιτρέπεται μόνο GET.
+function handle_cards(string $method): void
+{
+    if ($method === 'GET') {
+        show_cards();
+    } else {
+        header('Allow: GET');
         json_error(405, 'Method not allowed');
     }
 }
