@@ -89,3 +89,10 @@ function reset_game(): void
 
     show_status();
 }
+
+// Διαβάζει τη γραμμή του game_status ως πίνακα (status, p_turn, result κ.λπ.).
+function read_status(): array
+{
+    global $mysqli;
+    return $mysqli->query('SELECT * FROM game_status')->fetch_assoc();
+}

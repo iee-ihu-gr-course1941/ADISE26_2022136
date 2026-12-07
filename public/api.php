@@ -3,9 +3,11 @@
 
 require_once __DIR__ . '/../lib/dbconnect.php';
 require_once __DIR__ . '/../lib/util.php';
+require_once __DIR__ . '/../lib/auth.php';
 require_once __DIR__ . '/../lib/game.php';
 require_once __DIR__ . '/../lib/users.php';
 require_once __DIR__ . '/../lib/board.php';
+require_once __DIR__ . '/../lib/moves.php';
 require_once __DIR__ . '/../lib/cards.php';
 
 // Η μέθοδος του αιτήματος: GET, POST, PUT κ.λπ.
@@ -20,11 +22,14 @@ if (!is_array($input)) {
     $input = [];
 }
 
+// Το token του παίκτη, που στέλνεται στο header "App-Token". Η PHP το βλέπει ως HTTP_APP_TOKEN.
+$token = $_SERVER['HTTP_APP_TOKEN'] ?? null;
+
 // Δρομολόγηση.
 if (preg_match('#^/v1/status$#D', $path)) {
     handle_status($method);
 } elseif (preg_match('#^/v1/board$#D', $path)) {
-    handle_board($method);
+    handle_board($method, $token);
 } elseif (preg_match('#^/v1/cards$#D', $path)) {
     handle_cards($method);
 } elseif (preg_match('#^/v1/players(?:/([RB]))?$#D', $path, $matches)) {
@@ -46,10 +51,10 @@ function handle_status(string $method): void
 }
 
 // Χειριστής για το /v1/board: GET δείχνει το ταμπλό, POST κάνει reset.
-function handle_board(string $method): void
+function handle_board(string $method, ?string $token): void
 {
     if ($method === 'GET') {
-        show_board();
+        show_board($token);
     } elseif ($method === 'POST') {
         reset_game();
     } else {
