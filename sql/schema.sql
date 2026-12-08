@@ -18,7 +18,7 @@ CREATE TABLE board (
   piece_color ENUM('R','B') DEFAULT NULL,
   piece       ENUM('M','S') DEFAULT NULL,
   PRIMARY KEY (x, y)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 -- Αντίγραφο με την αρχική διάταξη (ίδια δομή με το board).
 CREATE TABLE board_empty LIKE board;
@@ -31,7 +31,7 @@ CREATE TABLE players (
   token       VARCHAR(100) DEFAULT NULL,
   last_action TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (piece_color)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 -- Η κατάσταση του παιχνιδιού. Έχει μία μόνο γραμμή.
 CREATE TABLE game_status (
@@ -40,14 +40,14 @@ CREATE TABLE game_status (
   result      ENUM('R','B') DEFAULT NULL,
   win_reason  ENUM('master captured','temple reached') DEFAULT NULL,
   last_change TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 -- Οι 16 κάρτες. stamp_color είναι το χρώμα της κάρτας, δείχνει ποιος παίζει πρώτος.
 CREATE TABLE cards (
   card_name   VARCHAR(20) NOT NULL,
   stamp_color ENUM('R','B') NOT NULL,
   PRIMARY KEY (card_name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 -- Οι κινήσεις κάθε κάρτας, από τη σκοπιά του Red.
 -- dx: δεξιά (+) ή αριστερά (-). dy: μπροστά (+) ή πίσω (-).
@@ -57,7 +57,7 @@ CREATE TABLE card_moves (
   dy        TINYINT NOT NULL,
   PRIMARY KEY (card_name, dx, dy),
   FOREIGN KEY (card_name) REFERENCES cards (card_name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 -- Οι 5 κάρτες που παίζονται τώρα. owner: R, B ή S (η κάρτα στην άκρη).
 CREATE TABLE game_cards (
@@ -65,7 +65,7 @@ CREATE TABLE game_cards (
   owner     ENUM('R','B','S') NOT NULL,
   PRIMARY KEY (card_name),
   FOREIGN KEY (card_name) REFERENCES cards (card_name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 -- Αρχικές γραμμές που χρειάζονται οι πίνακες για να δουλέψει το API.
 INSERT INTO players (piece_color) VALUES ('R'), ('B');
