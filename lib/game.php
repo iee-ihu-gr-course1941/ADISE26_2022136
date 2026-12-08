@@ -105,3 +105,26 @@ function read_status(): array
     global $mysqli;
     return $mysqli->query('SELECT * FROM game_status')->fetch_assoc();
 }
+
+// Ελέγχει για timeout. Καλείται στην αρχή κάθε αιτήματος.
+function expire_game(): void
+{
+    global $mysqli;
+
+    // Παιχνίδι σε εξέλιξη: ο παίκτης που έχει σειρά δεν έπαιξε για 5 λεπτά, άρα το παιχνίδι ακυρώνεται.
+    // Το p_turn δεν αλλάζει, ώστε να φαίνεται ποιος έφυγε.
+    $mysqli->query(
+        "UPDATE game_status SET status = 'aborded'
+         WHERE status = 'started' AND last_change < NOW() - INTERVAL 5 MINUTE"
+    );
+
+    // Ένας παίκτης περιμένει αντίπαλο πάνω από 5 λεπτά: ελευθερώνεται η θέση του.
+    $result = $mysqli->query(
+        "SELECT 1 FROM game_status
+         WHERE status = 'initialized' AND last_change < NOW() - INTERVAL 5 MINUTE"
+    );
+    if ($result->num_rows === 1) {
+        $mysqli->query('UPDATE players SET username = NULL, token = NULL');
+        $mysqli->query("UPDATE game_status SET status = 'not active'");
+    }
+}

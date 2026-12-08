@@ -25,6 +25,9 @@ if (!is_array($input)) {
 // Το token του παίκτη, που στέλνεται στο header "App-Token". Η PHP το βλέπει ως HTTP_APP_TOKEN.
 $token = $_SERVER['HTTP_APP_TOKEN'] ?? null;
 
+// Έλεγχος timeout πριν εξυπηρετηθεί οποιοδήποτε αίτημα.
+expire_game();
+
 // Δρομολόγηση.
 if (preg_match('#^/v1/status$#D', $path)) {
     handle_status($method);
