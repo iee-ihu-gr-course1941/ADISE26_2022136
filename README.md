@@ -60,55 +60,116 @@ logs/      αρχεία καταγραφής σφαλμάτων
 
 # Endpoints
 
-### `GET /v1/status`
+# `GET /v1/status` [curl -i http://localhost/ADISE26_2022136/public/api.php/v1/status]
 Επιστρέφει την κατάσταση του παιχνιδιού.
-json
-[{"status": "started", "p_turn": "R", "result": null, "win_reason": null,
-  "last_change": "2026-12-07 16:17:27", "must_pass": false}]
+[
+  {
+      "status": "started",     #Σε τι φάση βρίσκεται το παιχνίδι: `not active` ,`initialized`,`started`,`ended`,`aborded`
+      "p_turn": "R",      #Ποιος παίζει (`R` ή `B`). Σε `aborded` δείχνει ποιος δεν έπαιξε.
+      "result": null,      #Ο νικητής (`R` ή `B`) όταν το παιχνίδι τελειώσει.
+      "win_reason": null,      #Πως κέρδισε `master captured` ή `temple reached`.
+      "last_change": "2026-12-03 10:23:08",      #Τελευταία τροποποίηση   
+      "must_pass": false      #`true` όταν ο παίκτης που έχει σειρά δεν έχει καμία κίνηση (αδιέξοδο) και πρέπει να πάει πάσο.
+  }
+]
 
-- `p_turn`: ποιος παίζει (`R` ή `B`). Σε `aborded` δείχνει ποιος δεν έπαιξε.
-- `result`: ο νικητής (`R` ή `B`) όταν το παιχνίδι τελειώσει.
-- `win_reason`: `master captured` ή `temple reached`.
-- `must_pass`: `true` όταν ο παίκτης που έχει σειρά δεν έχει καμία κίνηση (αδιέξοδο).
 
-### `GET /v1/players` και `GET /v1/players/{R|B}`
-Επιστρέφει το όνομα και το χρώμα των παικτών (ποτέ το token). Ελεύθερη θέση έχει `username: null`.
-```json
-[{"username": "Spiros", "piece_color": "R"}, {"username": null, "piece_color": "B"}]
-```
+# `GET /v1/players` και `GET /v1/players/{R|B}` [curl -i http://localhost/ADISE26_2022136/public/api.php/v1/players/R]
+Επιστρέφει το όνομα και το χρώμα των παικτών. Αν μια ή και οι δύο θέσεις είναι ελεύθερες επιστρέφει `username: null`.
+[
+  {
+    "username": "Spiros",     #Όνομα παίκτη
+     "piece_color": "R"       #Χρώμα πάικτη
+  },  
+  {"username": null,
+   "piece_color": "B"
+  }
+]
 
-### `PUT /v1/players/{R|B}`
+
+# `PUT /v1/players/{R|B}` [curl -i -X PUT -H "Content-Type: application/json" -d '{"username":"Spiros"}' http://localhost/ADISE26_2022136/public/api.php/v1/players/R]
 Είσοδος στο παιχνίδι: δεσμεύει το χρώμα και επιστρέφει το token.
+[
+  {
+    "username": "Spiros",
+    "piece_color": "R",
+    "token": "5cd9e57c36703a6a6df05560a5763e98"
+  }
+]
 
-Σώμα: `{"username": "Spiros"}` (μέχρι 20 χαρακτήρες)
-```json
-[{"username": "Spiros", "piece_color": "R", "token": "5cd9e57c36703a6a6df05560a5763e98"}]
-```
-Σφάλμα `400` αν το χρώμα είναι πιασμένο ή λείπει το όνομα. Όταν μπουν και οι δύο παίκτες, το `status` γίνεται `started`, μοιράζονται οι κάρτες και ορίζεται ποιος ξεκινά.
+Σφάλμα `400` αν το χρώμα είναι πιασμένο ή λείπει το όνομα. Όταν μπουν και οι δύο παίκτες, το `status` αλλάζει σε `started`, μοιράζονται οι κάρτες και ορίζεται ποιος ξεκινά ανάλογα το χρώμα της κάρτας που βρίσκεται στην άκρη.
 
-### `GET /v1/board`
-Επιστρέφει τις 25 θέσεις του ταμπλό (`x`, `y`, `piece_color`, `piece`). Άδεια θέση έχει `null`. Αν σταλεί `App-Token` του παίκτη που έχει σειρά, κάθε πιόνι του έχει και πεδίο `moves` με τις νόμιμες κινήσεις του:
-```json
-{"x": 1, "y": 5, "piece_color": "B", "piece": "S",
- "moves": [{"card": "monkey", "x": 2, "y": 4}, {"card": "tiger", "x": 1, "y": 3}]}
-```
+# `GET /v1/board` [curl -i http://localhost/ADISE26_2022136/public/api.php/v1/board]
+Επιστρέφει τις 25 θέσεις του ταμπλό (`x`, `y`, `piece_color`, `piece`). Άδεια θέση έχει `null`. 
+{
+      "x": 5,     #Θέση x
+      "y": 5,     #Θέση y
+      "piece_color": "B",     #Χρώμα πιονιού
+      "piece": "S"      "Είδος πιονιού
+},
+{
+      "x": 1,
+      "y": 4,
+      "piece_color": null,
+      "piece": null
+},
 
-### `POST /v1/board`
-Επαναφέρει ολόκληρο το παιχνίδι (ταμπλό, κάρτες, παίκτες, status) στην αρχική κατάσταση. Επιστρέφει το νέο status. Χρειάζεται μετά από `ended` ή `aborded` για νέο παιχνίδι.
+Αν σταλεί `App-Token` [curl -i -H "App-Token: ***" http://localhost/ADISE26_2022136/public/api.php/v1/board] του παίκτη που έχει σειρά, κάθε πιόνι του έχει και πεδίο `moves` με τις νόμιμες κινήσεις του:
 
-### `PUT /v1/board/piece/{x}/{y}`
-Κινεί το πιόνι που βρίσκεται στη θέση `(x, y)` (1–5). Απαιτεί `App-Token`.
+{
+    "x": 1,
+    "y": 5,
+    "piece_color": "B",
+    "piece": "S",
+    "moves": [
+        {
+            "card": "boar",
+            "x": 1,
+            "y": 4
+        },
+        {
+            "card": "crab",
+            "x": 1,
+            "y": 4
+        }
+    ]
+},
 
-Σώμα: `{"x": 1, "y": 3, "card": "tiger"}` (προορισμός και κάρτα)
+
+# `POST /v1/board`  [curl -i -X POST http://localhost/ADISE26_2022136/public/api.php/v1/board]
+Κάνει reset ολόκληρο το παιχνίδι (ταμπλό, κάρτες, παίκτες, status) στην αρχική κατάσταση. Επιστρέφει το νέο status. Χρειάζεται μετά από `ended` ή `aborded` για νέο παιχνίδι.
+
+# `PUT /v1/board/piece/{x}/{y}` [curl -i -X PUT -H "Content-Type: application/json" -H "App-Token:***" -d '{"x":1,"y":4,"card":"boar"}' http://localhost/ADISE26_2022136/public/api.php/v1/board/piece/1/5]
+Κινεί το πιόνι που βρίσκεται στη θέση `(x, y)`. Απαιτεί `App-Token`. Το πιόνι από τη θέση (x:1,y:5) θα πάει στην (x:1,y:4) με την χρήση της κάρτας "boar".
 
 Ο server ελέγχει ότι το παιχνίδι είναι `started`, ότι είναι η σειρά σου και ότι η κίνηση είναι νόμιμη. Μετά μετακινεί το πιόνι (με αιχμαλωσία αν χρειάζεται), ελέγχει για νίκη, ανταλλάσσει την κάρτα με την άκρη και περνά τη σειρά. Επιστρέφει το νέο ταμπλό.
 Σφάλματα: `400` (`Game is not in action`, `This move is illegal`, λάθος σώμα) και `403` (`You are not a player of this game`, `It is not your turn`).
 
-### `POST /v1/pass`
-Πάσο λόγω αδιεξόδου. Απαιτεί `App-Token`. Σώμα: `{"card": "boar"}` (η κάρτα σου που θα πάει στην άκρη). Επιτρέπεται μόνο αν δεν έχεις καμία νόμιμη κίνηση (`400 You have legal moves, you cannot pass` διαφορετικά). Επιστρέφει το νέο status.
+# `POST /v1/pass` [curl -i -X POST -H "Content-Type: application/json" -H "App-Token: ***" -d '{"card":"tiger"}' http://localhost/ADISE26_2022136/public/api.php/v1/pass]
+Πάσο λόγω αδιεξόδου. Απαιτεί `App-Token`. Επιτρέπεται μόνο αν δεν έχεις καμία νόμιμη κίνηση, αλλιώς θα επιστρέψει:`400 You have legal moves, you cannot pass`. Επιστρέφει το νέο status. Επιλέγει να δώσει την κάρτα "tiger" για όποια βρίσκεται στην άκρη.
 
-### `GET /v1/cards`
-Επιστρέφει τις 5 κάρτες του παιχνιδιού: ο `owner` είναι `R`, `B` ή `S` (στην άκρη), μαζί με το `stamp_color` και τις κινήσεις `(dx, dy)` της κάθε κάρτας.
+# `GET /v1/cards` [curl -i http://localhost/ADISE26_2022136/public/api.php/v1/cards]
+Επιστρέφει τις 5 κάρτες του παιχνιδιού: ο `owner` είναι `R`, `B` ή `S` (στην άκρη), μαζί με το `stamp_color` της κάρτας και τις κινήσεις `(dx, dy)` της κάθε κάρτας.
+{
+        "owner": "R",
+        "card_name": "cobra",
+        "stamp_color": "R",
+        "moves": [
+            {
+                "dx": -1,
+                "dy": 0
+            },
+            {
+                "dx": 1,
+                "dy": -1
+            },
+            {
+                "dx": 1,
+                "dy": 1
+            }
+        ]
+},
+
 
 ## Παράδειγμα πλήρους ροής (curl)
 ```bash
@@ -121,14 +182,16 @@ curl -X POST $BASE/board
 curl -X PUT -H "Content-Type: application/json" -d '{"username":"Spiros"}' $BASE/players/R
 curl -X PUT -H "Content-Type: application/json" -d '{"username":"Nikos"}'  $BASE/players/B
 
-# 3. Ποιος παίζει και ποιες κάρτες υπάρχουν
+# 3. Ποιος παίζει 
 curl $BASE/status
+
+#4. Ποιες κάρτες υπάρχουν
 curl $BASE/cards
 
-# 4. Οι νόμιμες κινήσεις του παίκτη που έχει σειρά
+# 5. Οι νόμιμες κινήσεις του παίκτη που έχει σειρά
 curl -H "App-Token: TOKEN_R" $BASE/board
 
-# 5. Κίνηση: από το (1,1) στο (1,3) με την κάρτα tiger
+# 6. Κίνηση: από το (1,1) στο (1,3) με την κάρτα tiger
 curl -X PUT -H "Content-Type: application/json" -H "App-Token: TOKEN_R" \
      -d '{"x":1,"y":3,"card":"tiger"}' $BASE/board/piece/1/1
 ```
