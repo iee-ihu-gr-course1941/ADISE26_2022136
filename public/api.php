@@ -1,4 +1,8 @@
 <?php
+// Καταγραφή σφαλμάτων PHP στο logs/php-error.log (χρήσιμο για debug στον server).
+ini_set('log_errors', '1');
+ini_set('error_log', __DIR__ . '/../logs/php-error.log');
+
 // Σημείο εισόδου του API: όλα τα αιτήματα φτάνουν πρώτα εδώ.
 
 require_once __DIR__ . '/../lib/dbconnect.php';
@@ -116,3 +120,4 @@ function handle_player(string $method, ?string $color, array $input): void
         json_error(405, 'Method not allowed');
     }
 }
+
