@@ -20,7 +20,7 @@ CREATE TABLE board (
   PRIMARY KEY (x, y)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
--- Αντίγραφο με την αρχική διάταξη (ίδια δομή με το board).
+-- Αντίγραφο με την αρχική διάταξη (ίδια δομή με το board) ώστε να αντιγράφουμε αυτό στο board στα reset.
 CREATE TABLE board_empty LIKE board;
 
 -- Οι δύο παίκτες. Δύο γραμμές πάντα: μία για R και μία για B.
@@ -42,7 +42,7 @@ CREATE TABLE game_status (
   last_change TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
--- Οι 16 κάρτες. stamp_color είναι το χρώμα της κάρτας, δείχνει ποιος παίζει πρώτος.
+-- Οι 16 κάρτες. stamp_color είναι το χρώμα της κάρτας, δείχνει ποιος παίζει πρώτος αν η κάρτα βρεθεί στην αρχή στην άκρη.
 CREATE TABLE cards (
   card_name   VARCHAR(20) NOT NULL,
   stamp_color ENUM('R','B') NOT NULL,
@@ -67,6 +67,6 @@ CREATE TABLE game_cards (
   FOREIGN KEY (card_name) REFERENCES cards (card_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
--- Αρχικές γραμμές που χρειάζονται οι πίνακες για να δουλέψει το API.
+-- Αρχικές γραμμές που χρειάζονται οι πίνακες για να δουλέψει το API και απλά γίνονται update στην είσοδο των παικτών.
 INSERT INTO players (piece_color) VALUES ('R'), ('B');
 INSERT INTO game_status (status) VALUES ('not active');
