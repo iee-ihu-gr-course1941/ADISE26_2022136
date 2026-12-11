@@ -6,7 +6,7 @@ DELETE FROM cards;
 DELETE FROM board_empty;
 
 -- Οι 16 κάρτες και το χρώμα τους (R ή B).
--- Το χρώμα της κάρτας στην άκρη καθορίζει ποιος παίζει πρώτος.
+-- Το χρώμα της κάρτας στην άκρη καθορίζει ποιος παίζει πρώτος αν η κάρτα βρεθεί στην αρχή στην άκρη.
 INSERT INTO cards (card_name, stamp_color) VALUES
 ('tiger','B'),   ('dragon','R'), ('frog','R'),  ('rabbit','B'),
 ('crab','B'),    ('elephant','R'),('goose','B'),('rooster','R'),
