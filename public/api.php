@@ -5,14 +5,14 @@ ini_set('error_log', __DIR__ . '/../logs/php-error.log');
 
 // Σημείο εισόδου του API: όλα τα αιτήματα φτάνουν πρώτα εδώ.
 
-require_once __DIR__ . '/../lib/dbconnect.php';
-require_once __DIR__ . '/../lib/util.php';
 require_once __DIR__ . '/../lib/auth.php';
-require_once __DIR__ . '/../lib/game.php';
-require_once __DIR__ . '/../lib/users.php';
 require_once __DIR__ . '/../lib/board.php';
-require_once __DIR__ . '/../lib/moves.php';
 require_once __DIR__ . '/../lib/cards.php';
+require_once __DIR__ . '/../lib/dbconnect.php';
+require_once __DIR__ . '/../lib/game.php';
+require_once __DIR__ . '/../lib/moves.php';
+require_once __DIR__ . '/../lib/users.php';
+require_once __DIR__ . '/../lib/util.php';
 
 // Η μέθοδος του αιτήματος: GET, POST, PUT κ.λπ.
 $method = $_SERVER['REQUEST_METHOD'];
