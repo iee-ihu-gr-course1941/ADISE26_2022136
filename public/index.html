@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Onitama</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>Onitama</h1>
+
+    <!-- Ποιος παίζει και σε ποια φάση είναι το παιχνίδι -->
+    <p id="players"></p>
+    <p id="status">Φόρτωση...</p>
+    <p id="error" role="alert"></p>
+
+    <!-- Είσοδος: φαίνεται μόνο αν δεν έχεις μπει ακόμη -->
+    <form id="join" hidden>
+        <input id="username" maxlength="20" placeholder="Το όνομά σου" autocomplete="off">
+        <button type="button" id="join-r" class="red">Παίζω Red</button>
+        <button type="button" id="join-b" class="blue">Παίζω Blue</button>
+    </form>
+
+    <!-- Πάνω οι κάρτες του αντιπάλου, στη μέση ταμπλό και κάρτα άκρης, κάτω οι δικές σου -->
+    <div id="cards-top" class="cards"></div>
+    <div id="middle">
+        <div id="board"></div>
+        <div id="card-side" class="cards"></div>
+    </div>
+    <div id="cards-bottom" class="cards"></div>
+
+    <!-- Εμφανίζεται όταν δύο κάρτες οδηγούν στο ίδιο τετράγωνο -->
+    <div id="chooser" hidden></div>
+
+    <p><button type="button" id="reset">Νέο παιχνίδι</button></p>
+
+    <script src="app.js"></script>
+</body>
+</html>

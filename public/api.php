@@ -1,4 +1,6 @@
 <?php
+
+ini_set('display_errors', '0');
 // Καταγραφή σφαλμάτων PHP στο logs/php-error.log (χρήσιμο για debug στον server).
 ini_set('log_errors', '1');
 ini_set('error_log', __DIR__ . '/../logs/php-error.log');
@@ -35,7 +37,9 @@ expire_game();
 // Δρομολόγηση.
 if (preg_match('#^/v1/status$#D', $path)) {
     handle_status($method);
-} elseif (preg_match('#^/v1/board$#D', $path)) {
+}elseif (preg_match('#^/v1/me$#D', $path)) {
+    handle_me($method, $token);
+}elseif (preg_match('#^/v1/board$#D', $path)) {
     handle_board($method, $token);
 } elseif (preg_match('#^/v1/board/piece/([1-5])/([1-5])$#D', $path, $matches)) {
     // Οι δύο ομάδες ([1-5]) είναι το x και το y του πιονιού που θέλουμε να κινήσουμε.
@@ -60,6 +64,21 @@ function handle_status(string $method): void
         header('Allow: GET');
         json_error(405, 'Method not allowed');
     }
+}
+
+// Χειριστής για το /v1/me: λέει σε ποιο χρώμα ανήκει το token.
+function handle_me(string $method, ?string $token): void
+{
+    if ($method !== 'GET') {
+        header('Allow: GET');
+        json_error(405, 'Method not allowed');
+    }
+    $color = current_color($token);
+    if ($color === null) {
+        json_error(403, 'You are not a player of this game');
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['piece_color' => $color]);
 }
 
 // Χειριστής για το /v1/board: GET δείχνει το ταμπλό, POST κάνει reset.

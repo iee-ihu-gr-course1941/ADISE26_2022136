@@ -29,7 +29,9 @@ function set_user(string $color, array $input): void
     global $mysqli;
 
     // Παίρνουμε το όνομα από το JSON. Το trim αφαιρεί κενά αρχή/τέλους.
-    $username = trim((string)($input['username'] ?? ''));
+    //$username = trim((string)($input['username'] ?? ''));
+    $username = $input['username'] ?? '';
+    $username = is_string($username) ? trim($username) : '';
     if ($username === '' || mb_strlen($username) > 20) {
         json_error(400, 'username is required (max 20 characters)');
     }

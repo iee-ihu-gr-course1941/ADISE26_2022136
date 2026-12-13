@@ -10,3 +10,5 @@
 # και θα έδινε σφάλμα 404. Το τμήμα μετά το api.php διαβάζεται από την PHP ως PATH_INFO.
 
 AcceptPathInfo On
+
+DirectoryIndex index.html

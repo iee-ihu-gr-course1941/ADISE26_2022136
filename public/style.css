@@ -1,0 +1,99 @@
+/* Βασική εμφάνιση της σελίδας */
+body {
+    font-family: system-ui, sans-serif;
+    text-align: center;
+    background: #f4efe4;
+    color: #222;
+    margin: 0;
+    padding: 16px;
+}
+
+/* Το hidden πρέπει να κρύβει πάντα, ακόμη κι αν ορίσουμε display παρακάτω */
+[hidden] { display: none !important; }
+
+#error { color: #b00020; min-height: 1.2em; }
+
+input, button {
+    font: inherit;
+    padding: 6px 12px;
+    margin: 2px;
+}
+button { cursor: pointer; }
+button.red  { background: #c0392b; color: white; border: none; border-radius: 4px; }
+button.blue { background: #2463a6; color: white; border: none; border-radius: 4px; }
+button:disabled { opacity: 0.4; cursor: default; }
+
+#middle {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+/* Το ταμπλό: πλέγμα 5x5 */
+#board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    width: min(90vw, 360px);
+}
+.cell {
+    aspect-ratio: 1;
+    border: none;
+    margin: 0;
+    padding: 0;
+    background: #e0d3b4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.cell.temple-R { box-shadow: inset 0 0 0 3px #c0392b; }
+.cell.temple-B { box-shadow: inset 0 0 0 3px #2463a6; }
+.cell.movable  { background: #f2e3a0; }
+.cell.selected { background: #f0c419; }
+.cell.target   { background: #9fd18b; }
+
+/* Τα πιόνια: κύκλος με γράμμα. Ο master είναι μεγαλύτερος. */
+.piece {
+    width: 56%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+}
+.piece.M { width: 76%; border: 3px solid #f0c419; box-sizing: border-box; }
+.piece.R { background: #c0392b; }
+.piece.B { background: #2463a6; }
+
+/* Οι κάρτες */
+.cards {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin: 12px 0;
+}
+.card {
+    background: white;
+    border: 2px solid #999;
+    border-radius: 8px;
+    padding: 8px;
+    min-width: 90px;
+}
+.card.R { border-color: #c0392b; }
+.card.B { border-color: #2463a6; }
+.card small { display: block; color: #666; }
+.mini {
+    display: grid;
+    grid-template-columns: repeat(5, 12px);
+    grid-auto-rows: 12px;
+    gap: 2px;
+    justify-content: center;
+    margin: 6px 0;
+}
+.mini span { background: #eee; }
+.mini span.move   { background: #4a9d3a; }
+.mini span.center { background: #222; }
