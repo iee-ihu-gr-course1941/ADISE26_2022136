@@ -86,10 +86,7 @@ function reset_game(): void
         $mysqli->query('INSERT INTO board SELECT * FROM board_empty');   // αντιγραφή της αρχικής διάταξης
         $mysqli->query('DELETE FROM game_cards');                        // καμία κάρτα σε παιχνίδι
         $mysqli->query('UPDATE players SET username = NULL, token = NULL');
-        $mysqli->query(
-            "UPDATE game_status
-             SET status = 'not active', p_turn = NULL, result = NULL, win_reason = NULL"
-        );
+        $mysqli->query("UPDATE game_status SET status = 'not active', p_turn = NULL, result = NULL, win_reason = NULL");
         $mysqli->commit();   // επιβεβαίωση όλων των αλλαγών
     } catch (Throwable $e) {
         $mysqli->rollback(); // ακύρωση όλων αν κάτι πήγε στραβά
@@ -114,14 +111,12 @@ function expire_game(): void
     // Παιχνίδι σε εξέλιξη: ο παίκτης που έχει σειρά δεν έπαιξε για 5 λεπτά, άρα το παιχνίδι ακυρώνεται.
     // Το p_turn δεν αλλάζει, ώστε να φαίνεται ποιος έφυγε.
     $mysqli->query(
-        "UPDATE game_status SET status = 'aborded'
-         WHERE status = 'started' AND last_change < NOW() - INTERVAL 5 MINUTE"
+        "UPDATE game_status SET status = 'aborded' WHERE status = 'started' AND last_change < NOW() - INTERVAL 5 MINUTE"
     );
 
     // Ένας παίκτης περιμένει αντίπαλο πάνω από 5 λεπτά: ελευθερώνεται η θέση του.
     $result = $mysqli->query(
-        "SELECT 1 FROM game_status
-         WHERE status = 'initialized' AND last_change < NOW() - INTERVAL 5 MINUTE"
+        "SELECT 1 FROM game_status WHERE status = 'initialized' AND last_change < NOW() - INTERVAL 5 MINUTE"
     );
     if ($result->num_rows === 1) {
         $mysqli->query('UPDATE players SET username = NULL, token = NULL');
