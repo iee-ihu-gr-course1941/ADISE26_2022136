@@ -157,9 +157,7 @@ function move_piece(int $x, int $y, array $input, ?string $token): void
 
     // 9. Τέλος παιχνιδιού ή αλλαγή σειράς.
     if ($winReason !== null) {
-        $st = $mysqli->prepare(
-            "UPDATE game_status SET status = 'ended', p_turn = NULL, result = ?, win_reason = ?"
-        );
+        $st = $mysqli->prepare("UPDATE game_status SET status = 'ended', p_turn = NULL, result = ?, win_reason = ?");
         $st->bind_param('ss', $color, $winReason);
         $st->execute();
     } else {
