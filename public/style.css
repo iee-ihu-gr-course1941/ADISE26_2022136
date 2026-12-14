@@ -24,20 +24,23 @@ button.blue { background: #2463a6; color: white; border: none; border-radius: 4p
 button:disabled { opacity: 0.4; cursor: default; }
 
 #middle {
-    display: flex;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
+    gap: 8px;
 }
 
 /* Το ταμπλό: πλέγμα 5x5 */
 #board {
+    grid-column: 2;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 4px;
-    width: min(90vw, 360px);
+    width: min(360px, calc(100vw - 280px));
 }
+
+#card-side { justify-self: start; }
+
 .cell {
     aspect-ratio: 1;
     border: none;
