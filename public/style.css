@@ -56,7 +56,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* Τα πιόνια: κύκλος με γράμμα. Ο master είναι μεγαλύτερος. */
 .piece {
-    width: 56%;
+    width: 55%;
     aspect-ratio: 1;
     border-radius: 50%;
     display: flex;
@@ -65,7 +65,7 @@ button:disabled { opacity: 0.4; cursor: default; }
     color: white;
     font-weight: bold;
 }
-.piece.M { width: 76%; border: 3px solid #f0c419; box-sizing: border-box; }
+.piece.M { width: 75%; border: 3px solid #f0c419; box-sizing: border-box; }
 .piece.R { background: #c0392b; }
 .piece.B { background: #2463a6; }
 
