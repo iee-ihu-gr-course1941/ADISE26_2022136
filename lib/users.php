@@ -42,8 +42,7 @@ function set_user(string $color, array $input): void
     // Ενημερώνουμε τη γραμμή ΜΟΝΟ αν η θέση είναι ελεύθερη (username IS NULL).
     // Ο έλεγχος και η αλλαγή γίνονται σε μία εντολή, ώστε δύο ταυτόχρονοι παίκτες να μην πάρουν το ίδιο χρώμα.
     $st = $mysqli->prepare(
-        'UPDATE players SET username = ?, token = ?, last_action = NOW()
-         WHERE piece_color = ? AND username IS NULL'
+        'UPDATE players SET username = ?, token = ?, last_action = NOW() WHERE piece_color = ? AND username IS NULL'
     );
     $st->bind_param('sss', $username, $token, $color);
     $st->execute();
