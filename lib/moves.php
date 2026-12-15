@@ -155,10 +155,22 @@ function move_piece(int $x, int $y, array $input, ?string $token): void
     // 8. Ανταλλαγή καρτών: η κάρτα που έπαιξες πάει στην άκρη και παίρνεις αυτή που ήταν εκεί.
     swap_with_side($color, $card);
 
+    // 8α. Στατιστικά match: +1 κίνηση, και +1 capture αν υπήρχε πιόνι αντιπάλου στον προορισμό.
+    $captured = ($targetPiece !== null) ? 1 : 0;
+    $capCol   = ($color === 'R') ? 'red_captures' : 'blue_captures';   // μόνο από δύο σταθερές, όχι από τον χρήστη
+    $st = $mysqli->prepare("UPDATE matches SET moves = moves + 1, $capCol = $capCol + ? WHERE match_id = ?");
+    $st->bind_param('ii', $captured, $status['match_id']);
+    $st->execute();
+
     // 9. Τέλος παιχνιδιού ή αλλαγή σειράς.
     if ($winReason !== null) {
         $st = $mysqli->prepare("UPDATE game_status SET status = 'ended', p_turn = NULL, result = ?, win_reason = ?");
         $st->bind_param('ss', $color, $winReason);
+        $st->execute();
+
+        // Γράφουμε το τελικό αποτέλεσμα και στο match. Από εδώ και πέρα μετράει στο leaderboard.
+        $st = $mysqli->prepare("UPDATE matches SET status = 'ended', ended_at = NOW(), result = ?, win_reason = ? WHERE match_id = ?");
+        $st->bind_param('ssi', $color, $winReason, $status['match_id']);
         $st->execute();
     } else {
         $next = ($color === 'R') ? 'B' : 'R';

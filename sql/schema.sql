@@ -2,6 +2,7 @@
 -- Τρέχει πολλές φορές χωρίς πρόβλημα: σβήνει πρώτα τους πίνακες, μετά τους ξαναφτιάχνει.
 
 -- Σβήνουμε πρώτα τους πίνακες που εξαρτώνται από άλλους (foreign keys).
+DROP TABLE IF EXISTS matches;
 DROP TABLE IF EXISTS game_cards;
 DROP TABLE IF EXISTS card_moves;
 DROP TABLE IF EXISTS cards;
@@ -39,7 +40,24 @@ CREATE TABLE game_status (
   p_turn      ENUM('R','B') DEFAULT NULL,
   result      ENUM('R','B') DEFAULT NULL,
   win_reason  ENUM('master captured','temple reached') DEFAULT NULL,
-  last_change TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  last_change TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  match_id    INT DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Ένα match ανά παιχνίδι. ΔΕΝ σβήνεται από το reset, ώστε να μένει το ιστορικό.
+-- red_captures / blue_captures: πόσα πιόνια του αντιπάλου αιχμαλώτισε το Red / το Blue (μαζί με τον master).
+CREATE TABLE matches (
+  match_id      INT AUTO_INCREMENT PRIMARY KEY,
+  red_name      VARCHAR(20) DEFAULT NULL,
+  blue_name     VARCHAR(20) DEFAULT NULL,
+  status        ENUM('started','ended','aborded') NOT NULL DEFAULT 'started',
+  result        ENUM('R','B') DEFAULT NULL,
+  win_reason    ENUM('master captured','temple reached') DEFAULT NULL,
+  moves         SMALLINT NOT NULL DEFAULT 0,
+  red_captures  TINYINT NOT NULL DEFAULT 0,
+  blue_captures TINYINT NOT NULL DEFAULT 0,
+  started_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ended_at      TIMESTAMP NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 -- Οι 16 κάρτες. stamp_color είναι το χρώμα της κάρτας, δείχνει ποιος παίζει πρώτος αν η κάρτα βρεθεί στην αρχή στην άκρη.

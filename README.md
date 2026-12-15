@@ -40,10 +40,11 @@ logs/      αρχεία καταγραφής σφαλμάτων
 `board`           Το ταμπλό: για κάθε θέση (x,y) το πιόνι που υπάρχει (`piece_color` R/B, `piece` M/S)
 `board_empty`     Η αρχική διάταξη, από την οποία γίνεται το reset
 `players`         Οι δύο παίκτες: `username`, `token`, `last_action`
-`game_status`     `status`, `p_turn`, `result`, `win_reason`, `last_change`
+`game_status`     `status`, `p_turn`, `result`, `win_reason`, `last_change`, `match_id` (το τρέχον match)
 `cards`           Οι 16 κάρτες και το χρώμα τους
 `card_moves`      Οι κινήσεις κάθε κάρτας `(dx, dy)`
 `game_cards`      Οι 5 κάρτες του τρέχοντος παιχνιδιού και ο κάτοχός τους (`R`, `B` ή `S` για την άκρη)
+`matches`         Ένα match ανά παιχνίδι: ονόματα, νικητής, λόγος νίκης, κινήσεις και αιχμαλωσίες ανά παίκτη
 
 # Γενικά για το API
 - Τα δεδομένα στέλνονται και λαμβάνονται σε JSON. Το σώμα των αιτημάτων PUT και POST στέλνεται με `Content-Type: application/json`.
@@ -83,6 +84,36 @@ logs/      αρχεία καταγραφής σφαλμάτων
   }
 ]
 
+# `GET /v1/match` [curl -i http://localhost/ADISE26_2022136/public/api.php/v1/match]
+Επιστρέφει το score του τρέχοντος ή του τελευταίου match. Αν δεν έχει παιχτεί κανένα, `404`.
+[
+  {
+    "match_id": 3,
+    "red_name": "Spiros",
+    "blue_name": "Nikos",
+    "status": "ended",        #`started`, `ended` ή `aborded`
+    "result": "R",            #Ο νικητής. `null` αν το match ακυρώθηκε ή τρέχει ακόμα
+    "win_reason": "master captured",
+    "moves": 14,              #Πόσες κινήσεις έγιναν (το πάσο δεν μετράει)
+    "red_captures": 3,        #Πόσα πιόνια του Blue αιχμαλώτισε το Red (μαζί με τον master)
+    "blue_captures": 2,       #Πόσα πιόνια του Red αιχμαλώτισε το Blue
+    "started_at": "2026-12-15 17:00:00",
+    "ended_at": "2026-12-15 17:12:41"
+  }
+]
+
+# `GET /v1/leaderboard` [curl -i http://localhost/ADISE26_2022136/public/api.php/v1/leaderboard]
+Οι 5 παίκτες με τις περισσότερες νίκες, από όλα τα matches που τελείωσαν με νικητή (τα `aborded` δεν μετράνε). Ο παίκτης αναγνωρίζεται από το όνομά του. Ισοβαθμία: περισσότερες αιχμαλωσίες, μετά αλφαβητικά.
+[
+  {
+    "username": "Spiros",
+    "wins": 4,
+    "wins_master": 3,         #Νίκες με `master captured`
+    "wins_temple": 1,         #Νίκες με `temple reached`
+    "captures": 11,           #Σύνολο πιονιών που έχει αιχμαλωτίσει σε όλα του τα matches
+    "games": 6                #Matches που έπαιξε μέχρι τέλους
+  }
+]
 
 # `GET /v1/players` και `GET /v1/players/{R|B}` [curl -i http://localhost/ADISE26_2022136/public/api.php/v1/players/R]
 Επιστρέφει το όνομα και το χρώμα των παικτών. Αν μια ή και οι δύο θέσεις είναι ελεύθερες επιστρέφει `username: null`.

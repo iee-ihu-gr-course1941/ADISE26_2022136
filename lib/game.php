@@ -67,10 +67,18 @@ function start_game(): void
         $st->execute();
     }
 
+    // Δημιουργούμε το match με τα ονόματα των δύο παικτών.
+    $mysqli->query(
+        "INSERT INTO matches (red_name, blue_name)
+         SELECT (SELECT username FROM players WHERE piece_color = 'R'),
+                (SELECT username FROM players WHERE piece_color = 'B')"
+    );
+    $matchId = $mysqli->insert_id;
+
     // Η κάρτα στην άκρη είναι η τελευταία (θέση 4). Το χρώμα της δείχνει ποιος ξεκινά.
     $first = $cards[4]['stamp_color'];
-    $st = $mysqli->prepare('UPDATE game_status SET p_turn = ?');
-    $st->bind_param('s', $first);
+    $st = $mysqli->prepare('UPDATE game_status SET p_turn = ?, match_id = ?');
+    $st->bind_param('si', $first, $matchId);
     $st->execute();
 }
 
@@ -82,11 +90,13 @@ function reset_game(): void
     // Transaction: όλες οι αλλαγές γίνονται μαζί ή καθόλου.
     $mysqli->begin_transaction();
     try {
+        // Αν το match τρέχει ακόμα, κλείνει ως ακυρωμένο. Τα ήδη τελειωμένα δεν πειράζονται.
+        $mysqli->query("UPDATE matches SET status = 'aborded', ended_at = NOW() WHERE status = 'started'");
         $mysqli->query('DELETE FROM board');
         $mysqli->query('INSERT INTO board SELECT * FROM board_empty');   // αντιγραφή της αρχικής διάταξης
         $mysqli->query('DELETE FROM game_cards');                        // καμία κάρτα σε παιχνίδι
         $mysqli->query('UPDATE players SET username = NULL, token = NULL');
-        $mysqli->query("UPDATE game_status SET status = 'not active', p_turn = NULL, result = NULL, win_reason = NULL");
+        $mysqli->query("UPDATE game_status SET status = 'not active', p_turn = NULL, result = NULL, win_reason = NULL, match_id = NULL");
         $mysqli->commit();   // επιβεβαίωση όλων των αλλαγών
     } catch (Throwable $e) {
         $mysqli->rollback(); // ακύρωση όλων αν κάτι πήγε στραβά
@@ -108,6 +118,13 @@ function expire_game(): void
 {
     global $mysqli;
 
+    // Κλείνουμε και το match ως ακυρωμένο (με την ίδια συνθήκη timeout όπως παρακάτω).
+    $mysqli->query(
+        "UPDATE matches m JOIN game_status g ON g.match_id = m.match_id
+         SET m.status = 'aborded', m.ended_at = NOW()
+         WHERE g.status = 'started' AND g.last_change < NOW() - INTERVAL 5 MINUTE"
+    );
+
     // Παιχνίδι σε εξέλιξη: ο παίκτης που έχει σειρά δεν έπαιξε για 5 λεπτά, άρα το παιχνίδι ακυρώνεται.
     // Το p_turn δεν αλλάζει, ώστε να φαίνεται ποιος έφυγε.
     $mysqli->query(
@@ -122,4 +139,66 @@ function expire_game(): void
         $mysqli->query('UPDATE players SET username = NULL, token = NULL');
         $mysqli->query("UPDATE game_status SET status = 'not active'");
     }
+}
+
+
+// Επιστρέφει το score του τρέχοντος (ή του τελευταίου) match.
+function show_match(): void
+{
+    global $mysqli;
+
+    $row = $mysqli->query(
+        'SELECT match_id, red_name, blue_name, status, result, win_reason,
+                moves, red_captures, blue_captures, started_at, ended_at
+         FROM matches ORDER BY match_id DESC LIMIT 1'
+    )->fetch_assoc();
+
+    if ($row === null) {
+        json_error(404, 'No match yet');
+    }
+    foreach (['match_id', 'moves', 'red_captures', 'blue_captures'] as $k) {
+        $row[$k] = (int)$row[$k];
+    }
+
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([$row], JSON_PRETTY_PRINT);
+}
+
+// Leaderboard: οι 5 παίκτες με τις περισσότερες νίκες (μόνο από matches που τελείωσαν κανονικά).
+// Κάθε match δίνει δύο γραμμές (μία για το Red, μία για το Blue) και τις ενώνουμε με UNION ALL,
+// ώστε το ίδιο όνομα να αθροίζεται όποιο χρώμα κι αν είχε.
+function show_leaderboard(): void
+{
+    global $mysqli;
+
+    $result = $mysqli->query(
+        "SELECT name AS username,
+                SUM(won) AS wins,
+                SUM(won AND win_reason = 'master captured') AS wins_master,
+                SUM(won AND win_reason = 'temple reached')  AS wins_temple,
+                SUM(captures) AS captures,
+                COUNT(*) AS games
+         FROM (
+             SELECT red_name AS name, (result = 'R') AS won, win_reason, red_captures AS captures
+             FROM matches WHERE status = 'ended'
+             UNION ALL
+             SELECT blue_name AS name, (result = 'B') AS won, win_reason, blue_captures AS captures
+             FROM matches WHERE status = 'ended'
+         ) AS t
+         GROUP BY name
+         ORDER BY wins DESC, captures DESC, name ASC
+         LIMIT 5"
+    );
+    $rows = $result->fetch_all(MYSQLI_ASSOC);
+
+    // Η SUM επιστρέφει κείμενο, τα μετατρέπουμε σε αριθμούς.
+    foreach ($rows as &$row) {
+        foreach (['wins', 'wins_master', 'wins_temple', 'captures', 'games'] as $k) {
+            $row[$k] = (int)$row[$k];
+        }
+    }
+    unset($row);
+
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($rows, JSON_PRETTY_PRINT);
 }

@@ -37,6 +37,10 @@ expire_game();
 // Δρομολόγηση.
 if (preg_match('#^/v1/status$#D', $path)) {
     handle_status($method);
+}elseif (preg_match('#^/v1/match$#D', $path)) {
+    handle_match($method);
+}elseif (preg_match('#^/v1/leaderboard$#D', $path)) {
+    handle_leaderboard($method);
 }elseif (preg_match('#^/v1/me$#D', $path)) {
     handle_me($method, $token);
 }elseif (preg_match('#^/v1/board$#D', $path)) {
@@ -60,6 +64,28 @@ function handle_status(string $method): void
 {
     if ($method === 'GET') {
         show_status();
+    } else {
+        header('Allow: GET');
+        json_error(405, 'Method not allowed');
+    }
+}
+
+// Χειριστής για το /v1/match: score του τρέχοντος ή τελευταίου match (μόνο GET).
+function handle_match(string $method): void
+{
+    if ($method === 'GET') {
+        show_match();
+    } else {
+        header('Allow: GET');
+        json_error(405, 'Method not allowed');
+    }
+}
+
+// Χειριστής για το /v1/leaderboard: οι top 5 παίκτες (μόνο GET).
+function handle_leaderboard(string $method): void
+{
+    if ($method === 'GET') {
+        show_leaderboard();
     } else {
         header('Allow: GET');
         json_error(405, 'Method not allowed');
