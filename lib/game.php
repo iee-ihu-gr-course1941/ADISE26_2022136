@@ -142,15 +142,18 @@ function expire_game(): void
 }
 
 
-// Επιστρέφει το score του τρέχοντος (ή του τελευταίου) match.
+// Επιστρέφει το score του τρέχοντος match (404 αν δεν έχει ξεκινήσει).
 function show_match(): void
 {
     global $mysqli;
 
+    // Το match του τρέχοντος παιχνιδιού: το match_id γράφεται στο game_status όταν ξεκινά το παιχνίδι
+    // και μηδενίζεται στο reset. Πριν μπουν και οι δύο παίκτες δεν υπάρχει, άρα δεν δείχνουμε score.
     $row = $mysqli->query(
-        'SELECT match_id, red_name, blue_name, status, result, win_reason,
-                moves, red_captures, blue_captures, started_at, ended_at
-         FROM matches ORDER BY match_id DESC LIMIT 1'
+        'SELECT m.match_id, m.red_name, m.blue_name, m.status, m.result, m.win_reason,
+                m.moves, m.red_captures, m.blue_captures, m.started_at, m.ended_at
+         FROM game_status g
+         JOIN matches m ON m.match_id = g.match_id'
     )->fetch_assoc();
 
     if ($row === null) {
@@ -159,6 +162,25 @@ function show_match(): void
     foreach (['match_id', 'moves', 'red_captures', 'blue_captures'] as $k) {
         $row[$k] = (int)$row[$k];
     }
+
+    // Νίκες μεταξύ των δύο παικτών σε matches που έπαιξαν μεταξύ τους (όποιο χρώμα κι αν είχαν).
+    $a = $row['red_name'];
+    $b = $row['blue_name'];
+    $st = $mysqli->prepare(
+        "SELECT
+            COALESCE(SUM((red_name = ? AND result = 'R') OR (blue_name = ? AND result = 'B')), 0) AS a_wins,
+            COALESCE(SUM((red_name = ? AND result = 'R') OR (blue_name = ? AND result = 'B')), 0) AS b_wins
+         FROM matches
+         WHERE status = 'ended'
+           AND ((red_name = ? AND blue_name = ?) OR (red_name = ? AND blue_name = ?))"
+    );
+    $st->bind_param('ssssssss', $a, $a, $b, $b, $a, $b, $b, $a);
+    $st->execute();
+    $wins = $st->get_result()->fetch_assoc();
+
+    // Το red_wins είναι οι νίκες του παίκτη που είναι Red στο τρέχον match, το blue_wins του Blue.
+    $row['red_wins']  = (int)$wins['a_wins'];
+    $row['blue_wins'] = (int)$wins['b_wins'];
 
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([$row], JSON_PRETTY_PRINT);

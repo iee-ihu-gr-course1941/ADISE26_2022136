@@ -86,18 +86,20 @@ logs/      αρχεία καταγραφής σφαλμάτων
 ]
 
 # `GET /v1/match` [curl -i http://localhost/ADISE26_2022136/public/api.php/v1/match]
-Επιστρέφει το score του τρέχοντος ή του τελευταίου match. Αν δεν έχει παιχτεί κανένα, `404`.
+Επιστρέφει το score του τρέχοντος match. Πριν μπουν και οι δύο παίκτες, και μετά από reset, δεν υπάρχει match και επιστρέφει `404`. Τα `red_wins` και `blue_wins` είναι οι νίκες των δύο παικτών μεταξύ τους.
 [
   {
     "match_id": 3,
-    "red_name": "Spiros",
-    "blue_name": "Nikos",
+    "red_name": "SPIROS",
+    "blue_name": "NIKOS",
     "status": "ended",        #`started`, `ended` ή `aborded`
     "result": "R",            #Ο νικητής. `null` αν το match ακυρώθηκε ή τρέχει ακόμα
     "win_reason": "master captured",
     "moves": 14,              #Πόσες κινήσεις έγιναν (το πάσο δεν μετράει)
     "red_captures": 3,        #Πόσα πιόνια του Blue αιχμαλώτισε το Red (μαζί με τον master)
     "blue_captures": 2,       #Πόσα πιόνια του Red αιχμαλώτισε το Blue
+    "red_wins": 2,            #Νίκες του παίκτη που είναι Red τώρα, απέναντι στον Blue, σε όλα τα ολοκληρωμένα matches μεταξύ τους
+    "blue_wins": 1,           #Νίκες του Blue απέναντι στον Red
     "started_at": "2026-12-15 17:00:00",
     "ended_at": "2026-12-15 17:12:41"
   }
@@ -107,7 +109,7 @@ logs/      αρχεία καταγραφής σφαλμάτων
 Οι 5 παίκτες με τις περισσότερες νίκες, από όλα τα matches που τελείωσαν με νικητή (τα `aborded` δεν μετράνε). Ο παίκτης αναγνωρίζεται από το όνομά του. Ισοβαθμία: περισσότερες αιχμαλωσίες, μετά αλφαβητικά.
 [
   {
-    "username": "Spiros",
+    "username": "SPIROS",
     "wins": 4,
     "wins_master": 3,         #Νίκες με `master captured`
     "wins_temple": 1,         #Νίκες με `temple reached`
@@ -120,7 +122,7 @@ logs/      αρχεία καταγραφής σφαλμάτων
 Επιστρέφει το όνομα και το χρώμα των παικτών. Αν μια ή και οι δύο θέσεις είναι ελεύθερες επιστρέφει `username: null`.
 [
   {
-    "username": "Spiros",     #Όνομα παίκτη
+    "username": "SPIROS",     #Όνομα παίκτη
      "piece_color": "R"       #Χρώμα πάικτη
   },  
   {"username": null,
@@ -129,11 +131,11 @@ logs/      αρχεία καταγραφής σφαλμάτων
 ]
 
 
-# `PUT /v1/players/{R|B}` [curl -i -X PUT -H "Content-Type: application/json" -d '{"username":"Spiros"}' http://localhost/ADISE26_2022136/public/api.php/v1/players/R]
+# `PUT /v1/players/{R|B}` [curl -i -X PUT -H "Content-Type: application/json" -d '{"username":"SPIROS"}' http://localhost/ADISE26_2022136/public/api.php/v1/players/R]
 Είσοδος στο παιχνίδι: δεσμεύει το χρώμα και επιστρέφει το token.
 [
   {
-    "username": "Spiros",
+    "username": "SPIROS",
     "piece_color": "R",
     "token": "5cd9e57c36703a6a6df05560a5763e98"
   }
@@ -225,8 +227,8 @@ BASE="http://localhost/ADISE26_2022136/public/api.php/v1"
 curl -X POST $BASE/board
 
 # 2. Είσοδος των δύο παικτών (κρατάμε τα tokens)
-curl -X PUT -H "Content-Type: application/json" -d '{"username":"Spiros"}' $BASE/players/R
-curl -X PUT -H "Content-Type: application/json" -d '{"username":"Nikos"}'  $BASE/players/B
+curl -X PUT -H "Content-Type: application/json" -d '{"username":"SPIROS"}' $BASE/players/R
+curl -X PUT -H "Content-Type: application/json" -d '{"username":"NIKOS"}'  $BASE/players/B
 
 # 3. Ποιος παίζει 
 curl $BASE/status

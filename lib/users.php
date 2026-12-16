@@ -32,6 +32,7 @@ function set_user(string $color, array $input): void
     //$username = trim((string)($input['username'] ?? ''));
     $username = $input['username'] ?? '';
     $username = is_string($username) ? trim($username) : '';
+    $username = mb_strtoupper($username); // Όλα τα ονόματα αποθηκεύονται με κεφαλαία, ώστε να είναι ίδια σε όλο το API, το score και το leaderboard.
     if ($username === '' || mb_strlen($username) > 20) {
         json_error(400, 'username is required (max 20 characters)');
     }

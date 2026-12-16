@@ -126,6 +126,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .score-side.R { border-color: #c0392b; }
 .score-side.B { border-color: #2463a6; }
 .score-side.winner { background: #fff6cf; box-shadow: 0 0 0 3px #f0c419; }
+.score-side .wins { font-size: 2rem; font-weight: bold; }
 #score-info { color: #666; }
 
 #leaderboard table {

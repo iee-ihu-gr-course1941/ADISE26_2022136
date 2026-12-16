@@ -273,18 +273,18 @@ function drawScore() {
     const statusText = { started: 'Σε εξέλιξη', ended: 'Τελείωσε', aborded: 'Ακυρώθηκε' }[m.status];
     const reasonText = { 'master captured': 'αιχμαλώτισε τον master', 'temple reached': 'έφτασε στον ναό' }[m.win_reason];
 
-    // Το κουτί του νικητή τονίζεται.
-    const side = (color, name, captures) => {
+    // Κάθε κουτί δείχνει το όνομα και τις νίκες του παίκτη. Τονίζεται όποιος προηγείται.
+    const side = (color, name, wins, otherWins) => {
         const box = el('div', `score-side ${color}`);
-        if (m.result === color) box.classList.add('winner');
-        box.append(el('strong', '', name ?? '-'), el('span', '', `Αιχμαλωσίες: ${captures}`));
+        if (wins > otherWins) box.classList.add('winner');
+        box.append(el('strong', '', name ?? '-'), el('span', 'wins', String(wins)));
         return box;
     };
 
-    $('score-title').textContent = `Score (match #${m.match_id})`;
+    $('score-title').textContent = `Score νικών (match #${m.match_id})`;
     $('score-body').replaceChildren(
-        side('R', m.red_name, m.red_captures),
-        side('B', m.blue_name, m.blue_captures)
+        side('R', m.red_name, m.red_wins, m.blue_wins),
+        side('B', m.blue_name, m.blue_wins, m.red_wins)
     );
     $('score-info').textContent =
         `${statusText} · Κινήσεις: ${m.moves}` + (reasonText ? ` · Νίκη: ${reasonText}` : '');
@@ -314,6 +314,15 @@ function drawLeaderboard() {
 $('join-r').addEventListener('click', () => join('R'));
 $('join-b').addEventListener('click', () => join('B'));
 $('join').addEventListener('submit', (e) => e.preventDefault());   // το Enter να μη φορτώνει ξανά τη σελίδα
+
+// Το όνομα γράφεται πάντα με κεφαλαία όσο πληκτρολογείς (και στο επικόλληση).
+// Κρατάμε τη θέση του κέρσορα, ώστε να μη πηδά στο τέλος αν διορθώνεις στη μέση.
+$('username').addEventListener('input', (e) => {
+    const input = e.target;
+    const pos = input.selectionStart;
+    input.value = input.value.toUpperCase();
+    input.setSelectionRange(pos, pos);
+});
 
 $('reset').addEventListener('click', () => {
     if (confirm('Να μηδενιστεί το παιχνίδι και για τους δύο παίκτες;')) {
