@@ -34,6 +34,28 @@
 
     <p><button type="button" id="reset">Νέο παιχνίδι</button></p>
 
+    <!-- Score του τρέχοντος (ή τελευταίου) match -->
+    <section id="score" hidden>
+        <h2 id="score-title">Score</h2>
+        <div id="score-body"></div>
+        <p id="score-info"></p>
+    </section>
+
+    <!-- Leaderboard: οι 5 παίκτες με τις περισσότερες νίκες -->
+    <section id="leaderboard">
+        <h2>Leaderboard (Top 5)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th><th>Παίκτης</th><th>Νίκες</th>
+                    <th>Master</th><th>Ναός</th><th>Captures</th><th>Παιχνίδια</th>
+                </tr>
+            </thead>
+            <tbody id="lb-body"></tbody>
+        </table>
+        <small>Master = νίκες με αιχμαλώτιση master, Ναός = νίκες με άφιξη στον ναό.</small>
+    </section>
+
     <script src="app.js"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ const API = 'api.php/v1';
 // Το token μένει ξεχωριστά σε κάθε καρτέλα, άρα δύο καρτέλες = δύο παίκτες.
 let token = sessionStorage.getItem('token');
 let me = null;          // 'R', 'B' ή null (θεατής)
-let state = null;       // { status, board, cards, players }
+let state = null;       // { status, board, cards, players, match, leaderboard }
 let selected = null;    // το επιλεγμένο πιόνι { x, y }
 let busy = false;       // true όσο στέλνεται μια ενέργεια
 let version = 0;        // για να αγνοούμε απαντήσεις που άργησαν
@@ -58,13 +58,19 @@ async function refresh() {
             }
         }
 
-        const [status, board, cards, players] = await Promise.all([
+        const [status, board, cards, players, match, leaderboard] = await Promise.all([
             api('status'), api('board'), api('cards'), api('players'),
+            // Αν δεν έχει παιχτεί ακόμη κανένα match το API δίνει 404: το αντιμετωπίζουμε ως "κανένα match".
+            api('match').catch((e) => {
+                if (e.code === 404) return [];
+                throw e;
+            }),
+            api('leaderboard'),
         ]);
         if (mine !== version) return;   // ξεκίνησε νεότερη ανανέωση
 
         me = color;
-        state = { status: status[0], board, cards, players };
+        state = { status: status[0], board, cards, players, match: match[0] ?? null, leaderboard };
         $('error').textContent = lastError;
         draw();
     } catch (e) {
@@ -123,6 +129,8 @@ function draw() {
     drawTexts();
     drawBoard();
     drawCards();
+    drawScore();
+    drawLeaderboard();
 }
 
 function playerName(color) {
@@ -254,6 +262,51 @@ function drawCard(card, upsideDown) {
         box.append(button);
     }
     return box;
+}
+
+// Score του τρέχοντος (ή του τελευταίου) match: ένα κουτί ανά παίκτη και μία γραμμή πληροφοριών.
+function drawScore() {
+    const m = state.match;
+    $('score').hidden = m === null;
+    if (m === null) return;
+
+    const statusText = { started: 'Σε εξέλιξη', ended: 'Τελείωσε', aborded: 'Ακυρώθηκε' }[m.status];
+    const reasonText = { 'master captured': 'αιχμαλώτισε τον master', 'temple reached': 'έφτασε στον ναό' }[m.win_reason];
+
+    // Το κουτί του νικητή τονίζεται.
+    const side = (color, name, captures) => {
+        const box = el('div', `score-side ${color}`);
+        if (m.result === color) box.classList.add('winner');
+        box.append(el('strong', '', name ?? '-'), el('span', '', `Αιχμαλωσίες: ${captures}`));
+        return box;
+    };
+
+    $('score-title').textContent = `Score (match #${m.match_id})`;
+    $('score-body').replaceChildren(
+        side('R', m.red_name, m.red_captures),
+        side('B', m.blue_name, m.blue_captures)
+    );
+    $('score-info').textContent =
+        `${statusText} · Κινήσεις: ${m.moves}` + (reasonText ? ` · Νίκη: ${reasonText}` : '');
+}
+
+// Leaderboard: ένας πίνακας με τους top 5. Ανανεώνεται μόνος του με κάθε refresh.
+function drawLeaderboard() {
+    const rows = state.leaderboard.map((p, i) => {
+        const tr = el('tr');
+        [i + 1, p.username, p.wins, p.wins_master, p.wins_temple, p.captures, p.games]
+            .forEach((value) => tr.append(el('td', '', String(value))));
+        return tr;
+    });
+
+    if (rows.length === 0) {
+        const tr = el('tr');
+        const td = el('td', '', 'Δεν υπάρχουν ακόμη ολοκληρωμένα matches.');
+        td.colSpan = 7;
+        tr.append(td);
+        rows.push(tr);
+    }
+    $('lb-body').replaceChildren(...rows);
 }
 
 // ---------- Εκκίνηση ----------
