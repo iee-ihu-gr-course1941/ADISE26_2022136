@@ -82,8 +82,9 @@ function start_game(): void
     $st->execute();
 }
 
-// Επαναφέρει ολόκληρο το παιχνίδι στην αρχική κατάσταση.
-function reset_game(): void
+// Επαναφέρει τα δεδομένα του παιχνιδιού στην αρχική κατάσταση, χωρίς να στείλει απάντηση.
+// Επιστρέφει false αν κάτι πήγε στραβά. Το ιστορικό (matches) δεν σβήνεται.
+function reset_game_data(): bool
 {
     global $mysqli;
 
@@ -98,8 +99,17 @@ function reset_game(): void
         $mysqli->query('UPDATE players SET username = NULL, token = NULL');
         $mysqli->query("UPDATE game_status SET status = 'not active', p_turn = NULL, result = NULL, win_reason = NULL, match_id = NULL");
         $mysqli->commit();   // επιβεβαίωση όλων των αλλαγών
+        return true;
     } catch (Throwable $e) {
         $mysqli->rollback(); // ακύρωση όλων αν κάτι πήγε στραβά
+        return false;
+    }
+}
+
+// Reset από τον χρήστη (POST /v1/board): κάνει το reset και επιστρέφει το νέο status.
+function reset_game(): void
+{
+    if (!reset_game_data()) {
         json_error(500, 'Reset failed');
     }
 
@@ -118,17 +128,17 @@ function expire_game(): void
 {
     global $mysqli;
 
-    // Κλείνουμε και το match ως ακυρωμένο (με την ίδια συνθήκη timeout όπως παρακάτω).
+    // Το match του παιχνιδιού που ακυρώνεται λόγω timeout σημειώνεται ως aborded στον πίνακα matches
     $mysqli->query(
         "UPDATE matches m JOIN game_status g ON g.match_id = m.match_id
          SET m.status = 'aborded', m.ended_at = NOW()
-         WHERE g.status = 'started' AND g.last_change < NOW() - INTERVAL 5 MINUTE"
+         WHERE g.status = 'started' AND g.last_change < NOW() - INTERVAL 3 MINUTE"
     );
 
-    // Παιχνίδι σε εξέλιξη: ο παίκτης που έχει σειρά δεν έπαιξε για 5 λεπτά, άρα το παιχνίδι ακυρώνεται.
+    // Παιχνίδι σε εξέλιξη: ο παίκτης που έχει σειρά δεν έπαιξε για 3 λεπτά, άρα το παιχνίδι ακυρώνεται.
     // Το p_turn δεν αλλάζει, ώστε να φαίνεται ποιος έφυγε.
     $mysqli->query(
-        "UPDATE game_status SET status = 'aborded' WHERE status = 'started' AND last_change < NOW() - INTERVAL 5 MINUTE"
+        "UPDATE game_status SET status = 'aborded' WHERE status = 'started' AND last_change < NOW() - INTERVAL 3 MINUTE"
     );
 
     // Ένας παίκτης περιμένει αντίπαλο πάνω από 5 λεπτά: ελευθερώνεται η θέση του.
@@ -138,6 +148,14 @@ function expire_game(): void
     if ($result->num_rows === 1) {
         $mysqli->query('UPDATE players SET username = NULL, token = NULL');
         $mysqli->query("UPDATE game_status SET status = 'not active'");
+    }
+    // Παιχνίδι που τελείωσε ή ακυρώθηκε και έμεινε έτσι 1 λεπτό: αυτόματο reset,
+    // ώστε η σελίδα να ξεκινά πάντα από την αρχική φάση (είσοδος παικτών).
+    $result = $mysqli->query(
+        "SELECT 1 FROM game_status WHERE status IN ('ended', 'aborded') AND last_change < NOW() - INTERVAL 1 MINUTE"
+    );
+    if ($result->num_rows === 1) {
+        reset_game_data();
     }
 }
 
