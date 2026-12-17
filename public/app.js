@@ -287,13 +287,13 @@ function drawScore() {
         return box;
     };
 
-    $('score-title').textContent = `Score νικών (match #${m.match_id})`;
+    $('score-title').textContent = `Score νικών`;
     $('score-body').replaceChildren(
         side('R', m.red_name, m.red_wins, m.blue_wins),
         side('B', m.blue_name, m.blue_wins, m.red_wins)
     );
     $('score-info').textContent =
-        `${statusText} · Κινήσεις: ${m.moves}` + (reasonText ? ` · Νίκη: ${reasonText}` : '');
+        `${statusText} - Κινήσεις: ${m.moves}` + (reasonText ? ` - Νίκη: ${reasonText}` : '');
 }
 
 // Leaderboard: ένας πίνακας με τους top 5. Ανανεώνεται μόνος του με κάθε refresh.
