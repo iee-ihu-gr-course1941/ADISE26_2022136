@@ -142,9 +142,11 @@ function drawTexts() {
     const s = state.status;
     const colorName = { R: 'Red', B: 'Blue' };
 
+    // Θεατής: δεν είσαι παίκτης, αλλά υπάρχει παιχνίδι που τρέχει ή μόλις τελείωσε.
+    const watching = me === null && ['started', 'ended', 'aborded'].includes(s.status);
     $('players').textContent =
         `Red: ${playerName('R')}  |  Blue: ${playerName('B')}` +
-        (me ? `  |  Είσαι ο ${colorName[me]}` : '');
+        (me ? `  |  Είσαι ο ${colorName[me]}` : watching ? '  |  Παρακολουθείς το παιχνίδι' : '');
 
     let text = 'Διάλεξε όνομα και χρώμα για να παίξεις.';
     if (s.status === 'initialized') {
@@ -166,6 +168,10 @@ function drawTexts() {
     $('join').hidden = me !== null || !['not active', 'initialized'].includes(s.status);
     $('join-r').disabled = playerName('R') !== '(ελεύθερο)';
     $('join-b').disabled = playerName('B') !== '(ελεύθερο)';
+
+    // Το "Νέο παιχνίδι" το βλέπουν οι παίκτες, ή όλοι όταν το παιχνίδι έχει τελειώσει.
+    // Οι θεατές δεν μπορούν να διακόψουν παιχνίδι που τρέχει.
+    $('reset-box').hidden = me === null && !['ended', 'aborded'].includes(s.status);
 }
 
 function drawBoard() {

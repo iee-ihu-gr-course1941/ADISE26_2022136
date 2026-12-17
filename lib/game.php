@@ -106,9 +106,15 @@ function reset_game_data(): bool
     }
 }
 
-// Reset από τον χρήστη (POST /v1/board): κάνει το reset και επιστρέφει το νέο status.
-function reset_game(): void
+// Reset από τον χρήστη (POST /v1/board): κάνει το reset και επιστρέφει το νέο status. Απαιτεί token παίκτη όσο το παιχνίδι τρέχει.
+function reset_game(?string $token): void
 {
+    // Παιχνίδι που τρέχει ή περιμένει αντίπαλο: μόνο οι παίκτες του μπορούν να το μηδενίσουν.
+    $status = read_status()['status'];
+    if (in_array($status, ['initialized', 'started'], true) && current_color($token) === null) {
+        json_error(403, 'Only a player of this game can reset it');
+    }
+
     if (!reset_game_data()) {
         json_error(500, 'Reset failed');
     }

@@ -113,7 +113,7 @@ function handle_board(string $method, ?string $token): void
     if ($method === 'GET') {
         show_board($token);
     } elseif ($method === 'POST') {
-        reset_game();
+        reset_game($token);
     } else {
         header('Allow: GET, POST');
         json_error(405, 'Method not allowed');
